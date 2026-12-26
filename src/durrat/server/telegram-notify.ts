@@ -1,6 +1,6 @@
 import { propertyImages } from '@/durrat/lib/property-images';
 // Ported from the original Vercel function. Sends new-listing notices to the rent/sale Telegram channels.
-type FirestoreValue = {
+export type FirestoreValue = {
   stringValue?: string;
   booleanValue?: boolean;
   integerValue?: string;
@@ -45,12 +45,12 @@ const rentPeriodLabelText: Record<RentPeriod, string> = {
   two_installments: 'إيجار على دفعتين',
 };
 
-function stringField(fields: Record<string, FirestoreValue>, name: string) {
+export function stringField(fields: Record<string, FirestoreValue>, name: string) {
   const value = fields[name]?.stringValue;
   return typeof value === 'string' ? value : '';
 }
 
-function firstTextField(fields: Record<string, FirestoreValue>, names: string[]) {
+export function firstTextField(fields: Record<string, FirestoreValue>, names: string[]) {
   for (const name of names) {
     const value = fields[name];
     if (typeof value?.stringValue === 'string' && value.stringValue.trim()) {
@@ -64,13 +64,13 @@ function firstTextField(fields: Record<string, FirestoreValue>, names: string[])
   return '';
 }
 
-function numberField(fields: Record<string, FirestoreValue>, name: string) {
+export function numberField(fields: Record<string, FirestoreValue>, name: string) {
   const value = fields[name];
   const number = value?.doubleValue ?? Number(value?.integerValue);
   return Number.isFinite(number) ? number : 0;
 }
 
-function formatNumericText(value: string) {
+export function formatNumericText(value: string) {
   const westernDigits = value.trim()
     .replace(/[٠-٩۰-۹]/g, (digit) => {
       const arabicIndic = '٠١٢٣٤٥٦٧٨٩'.indexOf(digit);
@@ -85,7 +85,7 @@ function formatNumericText(value: string) {
     : westernDigits;
 }
 
-function areaText(fields: Record<string, FirestoreValue>) {
+export function areaText(fields: Record<string, FirestoreValue>) {
   const rawArea = limitText(firstTextField(fields, ['area']), 30);
   if (!rawArea) return '';
   const numericArea = Number(rawArea);
@@ -128,7 +128,7 @@ function isApartmentType(propertyType: string) {
   return normalizedType.includes('apartment') || propertyType.includes('شقة') || propertyType.includes('شقق');
 }
 
-function escapeHtml(value: string) {
+export function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (character) => {
     const entities: Record<string, string> = {
       '&': '&amp;',
@@ -141,11 +141,11 @@ function escapeHtml(value: string) {
   });
 }
 
-function limitText(value: string, maxCharacters: number) {
+export function limitText(value: string, maxCharacters: number) {
   return Array.from(value.trim()).slice(0, maxCharacters).join('');
 }
 
-function isHttpsUrl(value: string) {
+export function isHttpsUrl(value: string) {
   if (!value || value.length > 2048) return false;
   try {
     const parsed = new URL(value);
@@ -170,7 +170,7 @@ export function listingImageUrls(fields: Record<string, FirestoreValue>) {
     .filter((url) => (isHttpsUrl(url) && !url.includes('durrattest23.vercel.app')) || /^data:image\//i.test(url));
 }
 
-function parseBody(body: unknown): Record<string, unknown> | null {
+export function parseBody(body: unknown): Record<string, unknown> | null {
   try {
     const parsed = typeof body === 'string' ? JSON.parse(body) as unknown : body;
     return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
@@ -244,7 +244,7 @@ async function sendTelegram(
   }
 }
 
-function normalizeChatId(value: string) {
+export function normalizeChatId(value: string) {
   const id = value.trim();
   if (!id) return id;
   return /^(@|-?\d)/.test(id) ? id : `@${id}`;

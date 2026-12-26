@@ -234,6 +234,32 @@ async function sendTelegramNotification(propertyId: string, listingType: 'sale' 
   console.info('[telegram] notification sent', result);
 }
 
+async function sendLandTelegramNotification(propertyId: string) {
+  const user = auth.currentUser;
+  if (!user) throw new Error('Employee session is unavailable');
+  const idToken = await user.getIdToken();
+  const response = await fetch('/api/public/send-land-telegram', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ propertyId }),
+  });
+  const result = await response.json().catch(() => ({})) as Record<string, unknown>;
+  if (!response.ok) {
+    console.error('[telegram-lands] /api/send-land-telegram failed', { status: response.status, ...result });
+    const details = Array.isArray(result.details) ? result.details.join(' | ') : String(result.details ?? result.error ?? '');
+    throw new Error(`[${response.status}]: ${details || 'لا يوجد رد من الخادم'}`);
+  }
+  console.info('[telegram-lands] land notification sent', result);
+}
+
+function isLandType(propertyType: string) {
+  const normalized = propertyType.trim().toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي');
+  return /(?:ارض|اراضي|land)/i.test(normalized);
+}
+
 async function uploadWatermarkedImages(propertyId: string, images: string[]): Promise<string[]> {
   return Promise.all(images.map(async (image, index) => {
     if (!image.startsWith('data:')) return image;
@@ -518,6 +544,16 @@ function App() {
           const reason = telegramError instanceof Error ? telegramError.message : String(telegramError);
           console.warn('[telegram]', reason);
           saveMessage = 'تم حفظ العقار بنجاح. (تعذر إرسال إشعار تيليجرام حالياً)';
+        }
+        if (isLandType(payload.property_type)) {
+          try {
+            await sendLandTelegramNotification(propertyRef.id);
+            saveMessage = 'تم حفظ العقار بنجاح، وتم نشره في قناة الأراضي على تيليجرام.';
+          } catch (landTelegramError) {
+            const reason = landTelegramError instanceof Error ? landTelegramError.message : String(landTelegramError);
+            console.warn('[telegram-lands]', reason);
+            saveMessage = 'تم حفظ العقار بنجاح. (تعذر إرسال إشعار قناة الأراضي على تيليجرام حالياً)';
+          }
         }
       }
       setNotice(saveMessage);
